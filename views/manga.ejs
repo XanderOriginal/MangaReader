@@ -42,7 +42,7 @@
             
         
             <% if (coverFileName) { %>
-                <img src="https://uploads.mangadex.org/covers/<%= mangaData.data.id %>/<%= coverFileName %>" alt="Cover of <%= mangaTitle %>">
+                <img src="/cover/<%= mangaData.data.id %>/<%= coverFileName %>" alt="Cover of <%= mangaTitle %>">
             <% } else { %>
                 <div class="cover-placeholder">No cover available</div>
             <% } %>

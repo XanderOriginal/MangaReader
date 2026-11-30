@@ -5,9 +5,37 @@ import axios from "axios";
 const app = express();
 const port = 3000;
 const API_URL = "https://api.mangadex.org";
+const COVERS_URL = "https://uploads.mangadex.org/covers";
+
+// MangaDex asks API clients to identify themselves with a real User-Agent
+axios.defaults.headers.common["User-Agent"] =
+  "MangaReader/1.0 (+https://github.com/XanderOriginal/MangaReader)";
 
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(express.static("public"));
+
+// MangaDex blocks hotlinking of cover images from other sites,
+// so covers are fetched server-side and streamed to the browser.
+const UUID_RE = /^[0-9a-f-]{36}$/i;
+const COVER_FILE_RE = /^[\w-]+\.(jpg|jpeg|png|gif|webp)$/i;
+
+app.get("/cover/:mangaId/:fileName", async (req, res) => {
+  const { mangaId, fileName } = req.params;
+  if (!UUID_RE.test(mangaId) || !COVER_FILE_RE.test(fileName)) {
+    return res.sendStatus(400);
+  }
+  try {
+    const cover = await axios.get(`${COVERS_URL}/${mangaId}/${fileName}.512.jpg`, {
+      responseType: "stream",
+    });
+    res.set("Content-Type", cover.headers["content-type"] || "image/jpeg");
+    res.set("Cache-Control", "public, max-age=86400");
+    cover.data.pipe(res);
+  } catch (error) {
+    console.error(`Cover fetch failed for ${mangaId}/${fileName}:`, error.message);
+    res.sendStatus(404);
+  }
+});
 
 app.get("/", async (req, res) => {
   try {
